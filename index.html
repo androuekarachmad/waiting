@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You 🌸</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Dancing+Script:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FFF0F5;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --primary-pink: #FFB7C5;
+            --dark-pink: #FF6961;
+            --text-color: #5D4037;
+            --text-light: #8D6E63;
+            --success: #77DD77;
+            --shadow-sm: 0 2px 8px rgba(31, 38, 135, 0.08);
+            --shadow-md: 0 8px 32px rgba(31, 38, 135, 0.12);
+            --shadow-lg: 0 15px 45px rgba(31, 38, 135, 0.15);
+            --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-slow: 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 15% 25%, rgba(255, 183, 197, 0.25) 0%, transparent 25%),
+                radial-gradient(circle at 85% 75%, rgba(255, 183, 197, 0.25) 0%, transparent 25%),
+                radial-gradient(circle at 50% 50%, rgba(255, 192, 203, 0.1) 0%, transparent 50%);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            perspective: 1200px;
+            position: relative;
+        }
+
+        /* CANVAS */
+        #treeCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 1;
+            transition: opacity 1s ease;
+        }
+
+        #treeCanvas.fade-out {
+            opacity: 0;
+        }
+
+        .canvas-ui {
+            position: fixed;
+            z-index: 60;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            transition: opacity var(--transition-slow), transform var(--transition-slow);
+        }
+
+        .canvas-ui.fade-out {
+            opacity: 0;
+            transform: translate(-50%, -60%);
+            pointer-events: none;
+        }
+
+        .btn-grow {
+            background: linear-gradient(135deg, #ffffff 0%, #fff5f7 100%);
+            border: 2px solid var(--primary-pink);
+            color: var(--text-color);
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(255, 183, 197, 0.4);
+            font-family: 'Quicksand', sans-serif;
+            transition: all var(--transition-normal);
+            position: relative;
+            overflow: hidden !important;
+        }
+
+        .btn-grow::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 183, 197, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn-grow:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-grow:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 30px rgba(255, 183, 197, 0.5);
+        }
+
+        .btn-grow:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        .btn-grow span {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* MAIN APP WINDOW */
+        .glass-window {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            width: 90%;
+            max-width: 520px;
+            min-height: 480px;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            position: relative;
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+            transition: opacity 1s ease, transform 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 10;
+        }
+
+        .glass-window.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* HEADER & UI */
+        .window-header {
+            display: flex;
+            align-items: center;
+            padding-bottom: 16px;
+            border-bottom: 2px dashed rgba(93, 64, 55, 0.15);
+            margin-bottom: 24px;
+        }
+
+        .traffic-lights {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            transition: all var(--transition-fast);
+            cursor: pointer;
+        }
+
+        .dot:hover {
+            transform: scale(1.1);
+            filter: brightness(1.1);
+        }
+
+        .dot.red {
+            background-color: #FF6961;
+            box-shadow: 0 0 8px rgba(255, 105, 97, 0.3);
+        }
+
+        .dot.yellow {
+            background-color: #FDFD96;
+            box-shadow: 0 0 8px rgba(253, 253, 150, 0.3);
+        }
+
+        .dot.green {
+            background-color: #77DD77;
+            box-shadow: 0 0 8px rgba(119, 221, 119, 0.3);
+        }
+
+        .window-title {
+            margin: 0 auto;
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+            color: var(--text-color);
+        }
+
+        /* LOOPY CHARACTER */
+        .loopy-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px auto;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .loopy-head {
+            width: 80px;
+            height: 70px;
+            background: linear-gradient(145deg, var(--primary-pink) 0%, #FFD4E5 100%);
+            border-radius: 50% 50% 45% 45%;
+            position: absolute;
+            top: 15px;
+            left: 10px;
+            box-shadow: 0 4px 12px rgba(255, 183, 197, 0.3);
+        }
+
+        .loopy-ear {
+            width: 25px;
+            height: 25px;
+            background: linear-gradient(145deg, var(--primary-pink) 0%, #FFD4E5 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: 5px;
+            box-shadow: 0 2px 6px rgba(255, 183, 197, 0.2);
+        }
+
+        .loopy-ear.left {
+            left: 5px;
+            animation: wiggle-left 2s ease-in-out infinite;
+        }
+
+        .loopy-ear.right {
+            right: 5px;
+            animation: wiggle-right 2s ease-in-out infinite;
+        }
+
+        @keyframes wiggle-left {
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            50% {
+                transform: rotate(-5deg);
+            }
+        }
+
+        @keyframes wiggle-right {
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            50% {
+                transform: rotate(5deg);
+            }
+        }
+
+        .loopy-eye {
+            width: 9px;
+            height: 9px;
+            background: #333;
+            border-radius: 50%;
+            position: absolute;
+            top: 25px;
+            animation: blink 4s infinite;
+        }
+
+        .loopy-eye.left {
+            left: 20px;
+        }
+
+        .loopy-eye.right {
+            right: 20px;
+        }
+
+        .loopy-nose {
+            width: 12px;
+            height: 8px;
+            background: #4a342e;
+            border-radius: 50%;
+            position: absolute;
+            top: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .loopy-cheek {
+            width: 14px;
+            height: 9px;
+            background: rgba(255, 182, 193, 0.6);
+            border-radius: 50%;
+            position: absolute;
+            top: 40px;
+            animation: blush 3s ease-in-out infinite;
+        }
+
+        .loopy-cheek.left {
+            left: 10px;
+        }
+
+        .loopy-cheek.right {
+            right: 10px;
+        }
+
+        @keyframes blush {
+
+            0%,
+            100% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .loopy-tooth {
+            width: 8px;
+            height: 10px;
+            background: white;
+            border-radius: 0 0 4px 4px;
+            position: absolute;
+            top: 43px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        @keyframes blink {
+
+            0%,
+            96%,
+            100% {
+                transform: scaleY(1);
+            }
+
+            98% {
+                transform: scaleY(0.1);
+            }
+        }
+
+        /* QUIZ ELEMENTS */
+        .content-area {
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 10px;
+        }
+
+        .content-area h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-color);
+        }
+
+        .content-area p {
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .btn {
+            background: white;
+            border: 2px solid transparent;
+            padding: 14px 24px;
+            margin: 0;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all var(--transition-normal);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden !important;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 183, 197, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .btn:hover::before {
+            width: 200px;
+            height: 200px;
+        }
+
+        .btn:hover {
+            background: #FFF8FA;
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--primary-pink);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn.selected {
+            background: linear-gradient(135deg, var(--success) 0%, #90EE90 100%);
+            color: white;
+            border-color: var(--success);
+            transform: scale(1.05);
+        }
+
+        /* RANGE SLIDER */
+        .slider-container {
+            width: 100%;
+            max-width: 350px;
+            margin: 20px auto;
+            padding: 0 10px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, var(--primary-pink) 0%, var(--primary-pink) 70%, #e0e0e0 70%, #e0e0e0 100%);
+            outline: none;
+            transition: all var(--transition-normal);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid var(--primary-pink);
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(255, 183, 197, 0.4);
+            transition: all var(--transition-fast);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 4px 15px rgba(255, 183, 197, 0.6);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid var(--primary-pink);
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(255, 183, 197, 0.4);
+            transition: all var(--transition-fast);
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 4px 15px rgba(255, 183, 197, 0.6);
+        }
+
+        .slider-value {
+            margin-top: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--dark-pink);
+        }
+
+        /* TEXT INPUT */
+        input[type="text"] {
+            padding: 14px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 16px;
+            text-align: center;
+            outline: none;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all var(--transition-normal);
+            box-shadow: var(--shadow-sm);
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-pink);
+            box-shadow: 0 0 0 4px rgba(255, 183, 197, 0.2);
+            transform: scale(1.02);
+        }
+
+        input[type="text"].error {
+            border-color: var(--dark-pink);
+            background: #FFF5F5;
+            box-shadow: 0 0 0 4px rgba(255, 105, 97, 0.2);
+        }
+
+        .shake {
+            animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+        }
+
+        @keyframes shake {
+
+            10%,
+            90% {
+                transform: translate3d(-2px, 0, 0);
+            }
+
+            20%,
+            80% {
+                transform: translate3d(4px, 0, 0);
+            }
+
+            30%,
+            50%,
+            70% {
+                transform: translate3d(-6px, 0, 0);
+            }
+
+            40%,
+            60% {
+                transform: translate3d(6px, 0, 0);
+            }
+        }
+
+        /* 3D ENVELOPE STYLES */
+        .envelope-wrapper {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 350px;
+            height: 260px;
+            z-index: 100;
+            transition: all 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .envelope {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            transition: transform var(--transition-slow);
+        }
+
+        .envelope:hover {
+            transform: translateY(-5px) rotateY(5deg);
+        }
+
+        .envelope-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #FFB7C5 0%, #FFC8D5 100%);
+            border-radius: 8px;
+            z-index: 1;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .envelope-front {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0 175px 150px 175px;
+            border-color: transparent transparent #FFD4E5 transparent;
+            z-index: 10;
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.1));
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 130px 175px 0 175px;
+            border-color: #FFB7C5 transparent transparent transparent;
+            transform-origin: top;
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55), z-index 0.2s;
+            z-index: 20;
+            filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.15));
+        }
+
+        .heart-seal {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 36px;
+            filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.2));
+            z-index: 25;
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+
+            0%,
+            100% {
+                transform: translateX(-50%) scale(1);
+            }
+
+            10% {
+                transform: translateX(-50%) scale(1.1);
+            }
+
+            20% {
+                transform: translateX(-50%) scale(1);
+            }
+
+            30% {
+                transform: translateX(-50%) scale(1.1);
+            }
+
+            40% {
+                transform: translateX(-50%) scale(1);
+            }
+        }
+
+        /* LETTER CARD - LANDSCAPE LAYOUT */
+        .letter-card {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            width: 340px;
+            height: 240px;
+            background: linear-gradient(135deg, #FFFBFC 0%, #FFF5F8 100%);
+            border-radius: 16px;
+            padding: 24px 20px;
+            box-shadow: var(--shadow-md);
+            transition: all 1s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            transform: translateX(-50%) translateY(0) scale(1);
+            z-index: 2;
+            overflow-x: hidden;
+
+            /* Hidden State Layout */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* OPEN STATE - EXPAND TO LANDSCAPE */
+        .envelope-wrapper.open .letter-card {
+            overflow-y: auto;
+            max-height: 480px;
+            transform: translateX(-50%) translateY(0) scale(1);
+            z-index: 30;
+
+            /* Horizontal Dimensions */
+            width: 650px;
+            height: 420px;
+            left: 50%;
+            bottom: -80px;
+            padding: 32px;
+
+            /* Grid Layout for Landscape */
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            /* Balanced 50/50 */
+            gap: 40px;
+            align-items: center;
+
+            box-shadow:
+                0 25px 70px rgba(0, 0, 0, 0.25),
+                0 10px 30px rgba(255, 183, 197, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            border: 4px solid rgba(255, 255, 255, 0.9);
+        }
+
+        .letter-content-left {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .letter-content-right {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            border-left: 2px dashed rgba(255, 183, 197, 0.4);
+            padding-left: 20px;
+        }
+
+        /* Adjust internal elements for Landscape */
+        .letter-header {
+            border-bottom: 2px dashed rgba(255, 183, 197, 0.4);
+            margin-bottom: 15px;
+        }
+
+        .letter-text {
+            font-size: 1.1rem;
+            flex-grow: 1;
+            /* Fill space */
+            text-align: center;
+        }
+
+        .photo-section {
+            margin: 0 0 15px 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .main-photo {
+            width: 180px;
+            /* Smaller in landscape to fit side column */
+            max-width: 100%;
+            transform: rotate(2deg);
+        }
+
+        .qr-section {
+            margin-top: auto;
+            width: 100%;
+            padding: 10px;
+        }
+
+        .qr-code-img {
+            width: 60px;
+            height: 60px;
+        }
+
+        /* Keep Scrollbar styles */
+        .letter-card::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .letter-card::-webkit-scrollbar-track {
+            background: rgba(255, 183, 197, 0.1);
+            border-radius: 10px;
+        }
+
+        .letter-card::-webkit-scrollbar-thumb {
+            background: rgba(255, 183, 197, 0.4);
+            border-radius: 10px;
+        }
+
+        .envelope-wrapper.open .heart-seal {
+            animation: none;
+        }
+
+        .envelope-wrapper.open {
+            pointer-events: none;
+        }
+
+        .envelope-wrapper.open .letter-card {
+            overflow-y: auto;
+            max-height: 480px;
+            pointer-events: auto;
+        }
+
+        /* LETTER CONTENT */
+        .letter-header {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px dashed rgba(255, 183, 197, 0.3);
+        }
+
+        .letter-date {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.75rem;
+            color: var(--text-light);
+            font-weight: 500;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .letter-title {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.5rem;
+            color: var(--dark-pink);
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .letter-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.1rem;
+            color: var(--text-color);
+            text-align: center;
+            line-height: 1.8;
+            width: 100%;
+            font-weight: 600;
+            margin-bottom: 24px;
+
+            /* Scrolling Logic */
+
+
+
+        }
+
+        /* Pretty Scrollbar for Card */
+        .letter-card::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .letter-card::-webkit-scrollbar-track {
+            background: rgba(255, 183, 197, 0.1);
+            border-radius: 10px;
+        }
+
+        .letter-card::-webkit-scrollbar-thumb {
+            background: linear-gradient(to bottom, #ffc3a0 0%, #ffafbd 100%);
+            border-radius: 10px;
+        }
+
+        .letter-card::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(to bottom, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+        }
+
+        .letter-text p {
+            margin-bottom: 12px;
+        }
+
+        .letter-text p:first-child {
+            font-size: 1.2rem;
+            color: var(--dark-pink);
+            margin-bottom: 16px;
+        }
+
+        .letter-text i {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            display: block;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .letter-closing {
+            width: 100%;
+            text-align: center;
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.15rem;
+            color: var(--text-color);
+            margin-top: 16px;
+            margin-bottom: 24px;
+            font-weight: 600;
+        }
+
+        .photo-section {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            margin: 24px 0;
+        }
+
+        .main-photo {
+            max-width: 100%;
+            width: 240px;
+            height: auto;
+            border-radius: 12px;
+            box-shadow:
+                0 8px 20px rgba(0, 0, 0, 0.15),
+                0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 6px solid white;
+            transform: rotate(-1deg);
+            transition: transform var(--transition-slow);
+            background: white;
+        }
+
+        .main-photo:hover {
+            transform: rotate(0deg) scale(1.05);
+            box-shadow:
+                0 12px 30px rgba(0, 0, 0, 0.2),
+                0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .qr-section {
+            width: 100%;
+            margin-top: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 16px 20px;
+            border-radius: 16px;
+            border: 2px dashed rgba(255, 183, 197, 0.4);
+            transition: all var(--transition-normal);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .qr-section:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(255, 183, 197, 0.2);
+            border-color: rgba(255, 183, 197, 0.6);
+        }
+
+        .scan-text {
+            font-size: 0.9rem;
+            font-family: 'Quicksand', sans-serif;
+            color: var(--text-color);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .qr-code-img {
+            width: 90px;
+            height: 90px;
+            border-radius: 12px;
+            background: white;
+            padding: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .envelope-caption {
+            position: absolute;
+            bottom: -55px;
+            width: 100%;
+            text-align: center;
+            color: var(--text-light);
+            font-weight: 600;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+            font-size: 0.95rem;
+            transition: opacity var(--transition-normal);
+        }
+
+        /* FOOTER */
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            padding: 12px 24px;
+            border-radius: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            width: 90%;
+            max-width: 420px;
+            font-size: 0.9rem;
+            box-shadow: var(--shadow-md);
+            z-index: 200;
+            border: 1px solid var(--glass-border);
+        }
+
+        .footer span {
+            font-weight: 600;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 500px) {
+            .glass-window {
+                width: 95%;
+                padding: 20px;
+                min-height: 420px;
+            }
+
+            .envelope-wrapper {
+                width: 90%;
+                max-width: 320px;
+                height: 240px;
+            }
+
+            .envelope-front {
+                border-width: 0 160px 140px 160px;
+            }
+
+            .envelope-flap {
+                border-width: 120px 160px 0 160px;
+            }
+
+            .letter-card {
+                width: 270px;
+                left: 50%;
+                transform: translateX(-50%) translateY(0) scale(1);
+                padding: 20px 16px;
+            }
+
+            .envelope-wrapper.open .letter-card {
+                overflow-y: auto;
+                max-height: 480px;
+                min-height: 520px;
+                max-height: 80vh;
+                width: 290px;
+                left: 50%;
+                transform: translateX(-50%) translateY(0) scale(1);
+                bottom: -80px;
+                padding: 28px 20px;
+            }
+
+            .content-area h3 {
+                font-size: 1.2rem;
+            }
+
+            .btn {
+                padding: 12px 20px;
+                font-size: 0.95rem;
+            }
+
+            .footer {
+                font-size: 0.85rem;
+                padding: 10px 20px;
+                gap: 15px;
+            }
+
+            .letter-title {
+                font-size: 1.3rem;
+            }
+
+            .letter-text {
+                font-size: 1rem;
+            }
+
+            .letter-text p:first-child {
+                font-size: 1.1rem;
+            }
+
+            .main-photo {
+                width: 200px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .letter-card {
+                width: 250px;
+                left: 50%;
+            }
+
+            .envelope-wrapper.open .letter-card {
+                overflow-y: auto;
+                max-height: 480px;
+                width: 270px;
+                left: 50%;
+                padding: 24px 18px;
+            }
+
+            .envelope-front {
+                border-width: 0 145px 130px 145px;
+            }
+
+            .envelope-flap {
+                border-width: 110px 145px 0 145px;
+            }
+
+            .letter-text {
+                font-size: 0.95rem;
+            }
+
+            .main-photo {
+                width: 180px;
+            }
+
+            .qr-code-img {
+                width: 75px;
+                height: 75px;
+            }
+        }
+
+        /* LOADING STATE */
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- CANVAS LAYER -->
+    <canvas id="treeCanvas"></canvas>
+
+    <div id="introUI" class="canvas-ui">
+        <button id="plantBtn" class="btn-grow" onclick="startGrowth()">
+            <span>Tanam Benih 🌱</span>
+        </button>
+    </div>
+
+    <!-- MAIN APP WINDOW -->
+    <div id="mainWindow" class="glass-window">
+        <div class="window-header">
+            <div class="traffic-lights">
+                <div class="dot red" title="Close"></div>
+                <div class="dot yellow" title="Minimize"></div>
+                <div class="dot green" title="Maximize"></div>
+            </div>
+            <div class="window-title">for_u.js</div>
+        </div>
+        <div id="contentArea" class="content-area"></div>
+    </div>
+
+    <!-- ENVELOPE LAYER -->
+    <div id="envelopeContainer" class="envelope-wrapper">
+        <div class="envelope" onclick="openEnvelope()">
+            <div class="envelope-back"></div>
+
+            <!-- LETTER CARD -->
+            <div class="letter-card">
+                <!-- Group Text Content for Left Side -->
+                <div class="letter-content-left">
+                    <div class="letter-header">
+                        <div class="letter-date">Februari 2026</div>
+                        <h2 class="letter-title">Sepucuk Surat Untukmu</h2>
+                    </div>
+
+                    <div class="letter-text">
+                        <p>Untuk Vinaa,</p>
+                        <p>Kita sama-sama tahu bagaimana rasanya merindukan seseorang yang tak bisa lagi ditemui.
+                            <i>It’s a heavy feeling, isn’t it?</i>
+                        </p>
+                        <p>Tapi melihatmu di foto ini, aku melihat seseorang yang menolak untuk menyerah pada kesedihan.
+                            Kamu tumbuh jadi perempuan yang keren dan tangguh.</p>
+                        <p>Senyum bangganya pasti selalu menyertai setiap baris kode dan langkah hidupmu.
+                            <i>He must be smiling from up there.</i>
+                        </p>
+                        <p>Teruslah bersinar dengan caramu sendiri. ✨</p>
+                    </div>
+
+                    <div class="letter-closing">
+                        Warmly,<br>
+                        Androu pake "u"
+                    </div>
+                </div>
+
+                <!-- Group Image Content for Right Side -->
+                <div class="letter-content-right">
+                    <div class="photo-section">
+                        <img src="vinaa.png" alt="Vinaa" class="main-photo"
+                            onerror="this.src='https://placehold.co/240x180/ffc0cb/5d4037?text=vinaa.png';">
+                    </div>
+
+                    <div class="qr-section">
+                        <p class="scan-text">✨ Scan untuk kejutan ✨</p>
+                        <img src="qr.png" alt="QR Code" class="qr-code-img"
+                            onerror="this.src='https://placehold.co/90x90/ffffff/000000?text=QR';">
+                    </div>
+                </div>
+            </div>
+
+            <div class="envelope-front"></div>
+            <div class="envelope-flap">
+                <div class="heart-seal">❤️</div>
+            </div>
+        </div>
+        <div class="envelope-caption">Sebuah surat untukmu. (Klik untuk membuka)</div>
+    </div>
+
+    <div class="footer">
+        <span id="clock">00:00</span>
+        <span id="caringMsg">Sistem siap...</span>
+    </div>
+
+    <script>
+        // --- 1. CANVAS TREE ANIMATION ---
+        const canvas = document.getElementById('treeCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let growth = 0;
+        let growSpeed = 0.05;
+        let maxDepth = 10;
+        let isGrowing = false;
+        let windTime = 0;
+        const BRANCH_COLOR = '#8D6E63';
+        const LEAF_COLORS = ['#FFB7C5', '#FF6961', '#FFC0CB'];
+
+        function drawTree(x, y, len, angle, branchWidth, depth) {
+            let localGrowth = growth - (maxDepth - depth);
+            if (localGrowth < 0) localGrowth = 0;
+            if (localGrowth > 1) localGrowth = 1;
+            if (localGrowth <= 0) return;
+
+            const currentLen = len * localGrowth;
+            const currentWidth = branchWidth * localGrowth;
+            const sway = Math.sin(windTime + depth) * 0.02 * (maxDepth - depth);
+            const finalAngle = angle + sway;
+            const endX = x + currentLen * Math.cos(finalAngle);
+            const endY = y + currentLen * Math.sin(finalAngle);
+
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(endX, endY);
+            ctx.strokeStyle = BRANCH_COLOR;
+            ctx.lineWidth = currentWidth;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            if (depth > 0) {
+                drawTree(endX, endY, len * 0.75, finalAngle - 0.5, currentWidth * 0.7, depth - 1);
+                drawTree(endX, endY, len * 0.75, finalAngle + 0.5, currentWidth * 0.7, depth - 1);
+            } else if (localGrowth > 0.8) {
+                drawHeart(endX, endY, 8 * ((localGrowth - 0.8) * 5));
+            }
+        }
+
+        function drawHeart(x, y, size) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(Math.sin(x * y) * 0.2);
+            ctx.fillStyle = LEAF_COLORS[Math.floor(Math.abs(x * y)) % LEAF_COLORS.length];
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-size / 2, -size / 2, -size, size / 3, 0, size);
+            ctx.bezierCurveTo(size, size / 3, size / 2, -size / 2, 0, 0);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function animate() {
+            if (!isGrowing && growth <= 0) return;
+            ctx.clearRect(0, 0, width, height);
+            if (isGrowing) {
+                growth += growSpeed;
+                windTime += 0.03;
+            }
+            drawTree(width / 2, height, height * 0.25, -Math.PI / 2, 10, maxDepth);
+            if (growth > maxDepth + 3) {
+                isGrowing = false;
+                transitionToApp();
+            } else {
+                requestAnimationFrame(animate);
+            }
+        }
+
+        function startGrowth() {
+            const btn = document.getElementById('plantBtn');
+            btn.style.transform = 'scale(0)';
+            btn.style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('introUI').classList.add('fade-out');
+            }, 300);
+            isGrowing = true;
+            growth = 0;
+            animate();
+        }
+
+        function transitionToApp() {
+            canvas.classList.add('fade-out');
+            setTimeout(() => {
+                canvas.style.display = 'none';
+                document.getElementById('mainWindow').classList.add('visible');
+                renderPhase1();
+            }, 1000);
+        }
+
+        // --- 2. LOOPY APP ---
+        const content = document.getElementById('contentArea');
+        let currentSliderValue = 70;
+
+        function renderLoopy() {
+            return `
+                <div class="loopy-container">
+                    <div class="loopy-head">
+                        <div class="loopy-ear left"></div>
+                        <div class="loopy-ear right"></div>
+                        <div class="loopy-eye left"></div>
+                        <div class="loopy-eye right"></div>
+                        <div class="loopy-nose"></div>
+                        <div class="loopy-cheek left"></div>
+                        <div class="loopy-cheek right"></div>
+                        <div class="loopy-tooth"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPhase1() {
+            content.innerHTML = `
+                ${renderLoopy()}
+                <h3>Langkah 1/3: Cek Bahan Bakar</h3>
+                <p>const mood = ???</p>
+                <div class="button-group">
+                    <button class="btn" onclick="selectOption(this, 2)">
+                        <span>☕ Kopi</span>
+                    </button>
+                    <button class="btn" onclick="selectOption(this, 2)">
+                        <span>🍵 Teh</span>
+                    </button>
+                    <button class="btn" onclick="selectOption(this, 2)">
+                        <span>🧋 Boba</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        function selectOption(btn, nextStep) {
+            btn.classList.add('selected');
+            const buttons = btn.parentElement.querySelectorAll('.btn');
+            buttons.forEach(b => {
+                if (b !== btn) b.style.opacity = '0.5';
+            });
+            setTimeout(() => nextPhase(nextStep), 400);
+        }
+
+        function nextPhase(step) {
+            content.style.opacity = '0';
+            content.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                if (step === 2) renderPhase2();
+                if (step === 3) renderPhase3();
+                content.style.opacity = '1';
+                content.style.transform = 'translateY(0)';
+            }, 300);
+        }
+
+        function renderPhase2() {
+            content.innerHTML = `
+                <h3>Langkah 2/3: Energi</h3>
+                <p>console.log(power)</p>
+                <div class="slider-container">
+                    <input type="range" min="0" max="100" value="${currentSliderValue}" 
+                           oninput="updateSlider(this.value)" id="energySlider">
+                    <div class="slider-value">${currentSliderValue}%</div>
+                </div>
+                <button class="btn" onclick="nextPhase(3)" style="margin-top: 20px;">
+                    <span>Konfirmasi ✓</span>
+                </button>
+            `;
+            updateSliderBackground(currentSliderValue);
+        }
+
+        function updateSlider(value) {
+            currentSliderValue = value;
+            document.querySelector('.slider-value').textContent = value + '%';
+            updateSliderBackground(value);
+        }
+
+        function updateSliderBackground(value) {
+            const slider = document.getElementById('energySlider');
+            if (slider) {
+                slider.style.background = `linear-gradient(to right, var(--primary-pink) 0%, var(--primary-pink) ${value}%, #e0e0e0 ${value}%, #e0e0e0 100%)`;
+            }
+        }
+
+        function renderPhase3() {
+            content.innerHTML = `
+                <h3>Langkah 3/3: Keamanan</h3>
+                <p>Masukkan kunci autentikasi:</p>
+                <input type="text" id="idCheck" placeholder="Siapa nama berang-berang ini..." 
+                       onkeypress="if(event.key==='Enter') checkIdentity()">
+                <br>
+                <button class="btn" style="margin-top: 16px;" onclick="checkIdentity()">
+                    <span>Autentikasi 🔐</span>
+                </button>
+            `;
+            // Auto-focus the input
+            setTimeout(() => {
+                document.getElementById('idCheck').focus();
+            }, 100);
+        }
+
+        function checkIdentity() {
+            const input = document.getElementById('idCheck');
+            const val = input.value.trim().toLowerCase();
+            if (val === 'loopy') {
+                input.classList.add('selected');
+                input.style.borderColor = 'var(--success)';
+                input.style.background = '#F0FFF0';
+                document.getElementById('mainWindow').style.opacity = '0';
+                document.getElementById('mainWindow').style.transform = 'scale(0.9)';
+                setTimeout(() => {
+                    document.getElementById('mainWindow').style.display = 'none';
+                    showEnvelope();
+                }, 600);
+            } else {
+                input.classList.add('shake', 'error');
+                setTimeout(() => {
+                    input.classList.remove('shake', 'error');
+                }, 600);
+            }
+        }
+
+        // --- 3. ENVELOPE LOGIC ---
+        function showEnvelope() {
+            const env = document.getElementById('envelopeContainer');
+            env.style.display = 'block';
+            env.style.opacity = '0';
+            env.style.transform = 'translate(-50%, -40%) scale(0.8)';
+            setTimeout(() => {
+                env.style.transition = 'opacity 1s cubic-bezier(0.34, 1.56, 0.64, 1), transform 1s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                env.style.opacity = '1';
+                env.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 100);
+        }
+
+        function openEnvelope() {
+            const env = document.getElementById('envelopeContainer');
+            if (!env.classList.contains('open')) {
+                env.classList.add('open');
+                document.querySelector('.envelope-caption').style.opacity = '0';
+            }
+        }
+
+        // --- 4. FOOTER CLOCK ---
+        function updateTime() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').innerText = `${h}:${m}`;
+            const hr = now.getHours();
+            let msg = hr < 12 ? "Selamat Pagi! ☀️" : hr < 18 ? "Jangan lupa makan siang! 🍱" : "Kerja bagus hari ini 🌙";
+            document.getElementById('caringMsg').innerText = msg;
+        }
+        setInterval(updateTime, 60000);
+        updateTime();
+    </script>
+</body>
+
+</html>
